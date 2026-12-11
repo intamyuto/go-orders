@@ -3,15 +3,20 @@ package handler
 import (
 	"log/slog"
 	"net/http"
+	"time"
+
+	"github.com/go-chi/chi/v5/middleware"
 )
 
 func requestLoggingMiddleware(logger *slog.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			// TODO: capture status code and duration, generate request_id,
-			// and write method, path, status, duration and request_id to slog.
-			logger.Debug("request received", slog.String("method", r.Method), slog.String("path", r.URL.Path))
-			next.ServeHTTP(w, r)
+			start := time.Now()
+			id := middleware.GetReqID(r.Context())
+			w.Header().Set("X-Request-ID", id)
+			wrapped := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
+			next.ServeHTTP(wrapped, r)
+			logger.Info("request", "method", r.Method, "path", r.URL.Path, "status", wrapped.Status(), "duration", time.Since(start), "request_id", id)
 		})
 	}
 }
@@ -19,7 +24,12 @@ func requestLoggingMiddleware(logger *slog.Logger) func(http.Handler) http.Handl
 func recoveryMiddleware(logger *slog.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			// TODO: recover from panic, log the incident and return a safe JSON 500 response.
+			defer func() {
+				if cause := recover(); cause != nil {
+					logger.Error("request panic", "panic", cause, "request_id", middleware.GetReqID(r.Context()))
+					writeJSON(w, 500, internalError)
+				}
+			}()
 			next.ServeHTTP(w, r)
 		})
 	}
