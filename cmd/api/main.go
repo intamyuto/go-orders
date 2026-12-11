@@ -5,11 +5,16 @@ import (
 	"net/http"
 	"os"
 
+	_ "example.com/order-service/docs"
 	"example.com/order-service/internal/handler"
 	"example.com/order-service/internal/repository/memory"
 	"example.com/order-service/internal/service"
 )
 
+// @title Order Service API
+// @version 1.0
+// @description API для управления заказами и их статусами.
+// @BasePath /
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	repository := memory.NewOrderRepository()
