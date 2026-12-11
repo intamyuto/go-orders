@@ -20,3 +20,7 @@ vet:
 	go vet ./...
 
 check: fmt vet test build
+
+.PHONY: swagger
+swagger:
+	go run github.com/swaggo/swag/cmd/swag@v1.16.4 init -g cmd/api/main.go -o docs --outputTypes json

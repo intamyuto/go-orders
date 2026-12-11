@@ -10,6 +10,10 @@ import (
 	"example.com/order-service/internal/service"
 )
 
+// @title Orders API
+// @version 1.0
+// @description In-memory order management and status history.
+// @BasePath /
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	repository := memory.NewOrderRepository()
